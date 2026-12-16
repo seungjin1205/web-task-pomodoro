@@ -6,6 +6,7 @@ let breakMinutes = 5;
 
 let timeLeft = focusMinutes * 60;
 let timerId = null;
+let endTime = null; // 백그라운드 탭 쓰로틀링 방지용 절대 종료 시각 (ms)
 let isFocusMode = true;
 let pomodoroCount = 0;
 
@@ -59,6 +60,7 @@ function updateTimerDisplay() {
     const formattedSeconds = String(seconds).padStart(2, '0');
 
     timerDisplay.textContent = `${formattedMinutes}:${formattedSeconds}`;
+    document.title = `${formattedMinutes}:${formattedSeconds} - 포모도로 타이머`;
 }
 
 function requestNotificationPermission() {
@@ -80,47 +82,72 @@ function sendNotification(title, body) {
     }
 }
 
+function handleTimerComplete() {
+    clearInterval(timerId);
+    timerId = null;
+    endTime = null;
+
+    if (isFocusMode) {
+        pomodoroCount++;
+        pomodoroCountSpan.textContent = pomodoroCount;
+
+        // 오늘 요일(0:일 ~ 6:토)에 해당하는 통계 1 증가
+        const todayIndex = new Date().getDay();
+        weeklyStats[todayIndex]++;
+
+        saveData();
+        updateChart();
+
+        sendNotification('🍅 집중 시간 완료!', `${focusMinutes}분 집중 시간이 끝났습니다! ${breakMinutes}분간 휴식하세요.`);
+        switchMode(false);
+    } else {
+        sendNotification('☕ 휴식 시간 완료!', `${breakMinutes}분 휴식 시간이 끝났습니다! 다시 집중해볼까요?`);
+        switchMode(true);
+    }
+}
+
+// Date.now() 기준으로 실제 경과 시간을 계산하여 백그라운드 쓰로틀링 오차 제거
+function syncTimer() {
+    if (endTime === null) return;
+
+    const remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+    timeLeft = remaining;
+    updateTimerDisplay();
+
+    if (timeLeft <= 0) {
+        handleTimerComplete();
+    }
+}
+
 function startTimer() {
     if (timerId !== null) return;
 
     // 타이머 시작 시 Windows(OS) 알림 권한 요청
     requestNotificationPermission();
 
-    timerId = setInterval(() => {
-        timeLeft--;
-        updateTimerDisplay();
-
-        if (timeLeft <= 0) {
-            clearInterval(timerId);
-            timerId = null;
-
-            if (isFocusMode) {
-                pomodoroCount++;
-                pomodoroCountSpan.textContent = pomodoroCount;
-
-                // 오늘 요일(0:일 ~ 6:토)에 해당하는 통계 1 증가
-                const todayIndex = new Date().getDay();
-                weeklyStats[todayIndex]++;
-
-                saveData();
-                updateChart();
-
-                sendNotification('🍅 집중 시간 완료!', `${focusMinutes}분 집중 시간이 끝났습니다! ${breakMinutes}분간 휴식하세요.`);
-                switchMode(false);
-            } else {
-                sendNotification('☕ 휴식 시간 완료!', `${breakMinutes}분 휴식 시간이 끝났습니다! 다시 집중해볼까요?`);
-                switchMode(true);
-            }
-        }
-    }, 1000);
+    // 시작 시점의 실제 시스템 시각 기준으로 종료 시각 고정
+    endTime = Date.now() + timeLeft * 1000;
+    timerId = setInterval(syncTimer, 250);
 }
 
 function pauseTimer() {
     if (timerId !== null) {
+        if (endTime !== null) {
+            timeLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+            updateTimerDisplay();
+        }
         clearInterval(timerId);
         timerId = null;
+        endTime = null;
     }
 }
+
+// 다른 앱이나 탭에서 돌아왔을 때 즉시 남은 시간 동기화
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && timerId !== null) {
+        syncTimer();
+    }
+});
 
 function resetTimer() {
     pauseTimer();
