@@ -1,10 +1,10 @@
 // ==========================================
-// 1. 포모도로 타이머 기능
+// 1. 포모도로 타이머 기능 (사용자 지정 시간 조절 지원)
 // ==========================================
-const FOCUS_TIME = 25 * 60; // 25분 (초 단위)
-const BREAK_TIME = 5 * 60;  // 5분 (초 단위)
+let focusMinutes = 25;
+let breakMinutes = 5;
 
-let timeLeft = FOCUS_TIME;
+let timeLeft = focusMinutes * 60;
 let timerId = null;
 let isFocusMode = true;
 let pomodoroCount = 0;
@@ -20,6 +20,36 @@ const resetBtn = document.getElementById('reset-btn');
 const modeFocusBtn = document.getElementById('mode-focus');
 const modeBreakBtn = document.getElementById('mode-break');
 const pomodoroCountSpan = document.getElementById('pomodoro-count');
+const focusMinutesInput = document.getElementById('focus-minutes-input');
+const breakMinutesInput = document.getElementById('break-minutes-input');
+const applySettingsBtn = document.getElementById('apply-settings-btn');
+
+function updateModeButtonLabels() {
+    modeFocusBtn.textContent = `집중 모드 (${focusMinutes}분)`;
+    modeBreakBtn.textContent = `휴식 모드 (${breakMinutes}분)`;
+}
+
+function applyTimerSettings() {
+    const newFocus = parseInt(focusMinutesInput.value, 10);
+    const newBreak = parseInt(breakMinutesInput.value, 10);
+
+    if (isNaN(newFocus) || newFocus < 1 || newFocus > 180) {
+        alert('집중 시간은 1분 ~ 180분 사이로 입력해주세요.');
+        focusMinutesInput.value = focusMinutes;
+        return;
+    }
+    if (isNaN(newBreak) || newBreak < 1 || newBreak > 60) {
+        alert('휴식 시간은 1분 ~ 60분 사이로 입력해주세요.');
+        breakMinutesInput.value = breakMinutes;
+        return;
+    }
+
+    focusMinutes = newFocus;
+    breakMinutes = newBreak;
+    updateModeButtonLabels();
+    resetTimer();
+    saveData();
+}
 
 function updateTimerDisplay() {
     const minutes = Math.floor(timeLeft / 60);
@@ -75,10 +105,10 @@ function startTimer() {
                 saveData();
                 updateChart();
 
-                sendNotification('🍅 집중 시간 완료!', '25분 집중 시간이 끝났습니다! 5분간 휴식하세요.');
+                sendNotification('🍅 집중 시간 완료!', `${focusMinutes}분 집중 시간이 끝났습니다! ${breakMinutes}분간 휴식하세요.`);
                 switchMode(false);
             } else {
-                sendNotification('☕ 휴식 시간 완료!', '5분 휴식 시간이 끝났습니다! 다시 집중해볼까요?');
+                sendNotification('☕ 휴식 시간 완료!', `${breakMinutes}분 휴식 시간이 끝났습니다! 다시 집중해볼까요?`);
                 switchMode(true);
             }
         }
@@ -94,7 +124,7 @@ function pauseTimer() {
 
 function resetTimer() {
     pauseTimer();
-    timeLeft = isFocusMode ? FOCUS_TIME : BREAK_TIME;
+    timeLeft = isFocusMode ? focusMinutes * 60 : breakMinutes * 60;
     updateTimerDisplay();
 }
 
@@ -103,12 +133,12 @@ function switchMode(focusMode) {
     isFocusMode = focusMode;
 
     if (isFocusMode) {
-        timeLeft = FOCUS_TIME;
+        timeLeft = focusMinutes * 60;
         modeFocusBtn.classList.add('active');
         modeBreakBtn.classList.remove('active');
         timerDisplay.style.color = '#d95550';
     } else {
-        timeLeft = BREAK_TIME;
+        timeLeft = breakMinutes * 60;
         modeBreakBtn.classList.add('active');
         modeFocusBtn.classList.remove('active');
         timerDisplay.style.color = '#4a90e2';
@@ -122,6 +152,7 @@ pauseBtn.addEventListener('click', pauseTimer);
 resetBtn.addEventListener('click', resetTimer);
 modeFocusBtn.addEventListener('click', () => switchMode(true));
 modeBreakBtn.addEventListener('click', () => switchMode(false));
+applySettingsBtn.addEventListener('click', applyTimerSettings);
 
 
 // ==========================================
@@ -211,17 +242,23 @@ todoInput.addEventListener('keypress', (e) => {
 const STORAGE_KEY_TODOS = 'web_pomodoro_todos';
 const STORAGE_KEY_COUNT = 'web_pomodoro_count';
 const STORAGE_KEY_WEEKLY = 'web_pomodoro_weekly';
+const STORAGE_KEY_SETTINGS = 'web_pomodoro_settings';
 
 function saveData() {
     localStorage.setItem(STORAGE_KEY_TODOS, JSON.stringify(todos));
     localStorage.setItem(STORAGE_KEY_COUNT, String(pomodoroCount));
     localStorage.setItem(STORAGE_KEY_WEEKLY, JSON.stringify(weeklyStats));
+    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify({
+        focusMinutes,
+        breakMinutes
+    }));
 }
 
 function loadData() {
     const savedTodos = localStorage.getItem(STORAGE_KEY_TODOS);
     const savedCount = localStorage.getItem(STORAGE_KEY_COUNT);
     const savedWeekly = localStorage.getItem(STORAGE_KEY_WEEKLY);
+    const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
 
     if (savedTodos !== null) {
         todos = JSON.parse(savedTodos);
@@ -235,6 +272,16 @@ function loadData() {
     if (savedWeekly !== null) {
         weeklyStats = JSON.parse(savedWeekly);
     }
+
+    if (savedSettings !== null) {
+        const parsed = JSON.parse(savedSettings);
+        focusMinutes = parseInt(parsed.focusMinutes, 10) || 25;
+        breakMinutes = parseInt(parsed.breakMinutes, 10) || 5;
+        focusMinutesInput.value = focusMinutes;
+        breakMinutesInput.value = breakMinutes;
+        timeLeft = isFocusMode ? focusMinutes * 60 : breakMinutes * 60;
+    }
+    updateModeButtonLabels();
 }
 
 
