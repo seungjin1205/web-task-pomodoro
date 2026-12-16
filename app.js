@@ -31,8 +31,30 @@ function updateTimerDisplay() {
     timerDisplay.textContent = `${formattedMinutes}:${formattedSeconds}`;
 }
 
+function requestNotificationPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+}
+
+function sendNotification(title, body) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+        const notification = new Notification(title, { body });
+        notification.onclick = () => {
+            window.focus();
+            notification.close();
+        };
+    } else {
+        // 권한이 없거나 미지원 환경일 경우 기존 브라우저 알림으로 대체
+        alert(`${title}\n${body}`);
+    }
+}
+
 function startTimer() {
     if (timerId !== null) return;
+
+    // 타이머 시작 시 Windows(OS) 알림 권한 요청
+    requestNotificationPermission();
 
     timerId = setInterval(() => {
         timeLeft--;
@@ -53,10 +75,10 @@ function startTimer() {
                 saveData();
                 updateChart();
 
-                alert('25분 집중 시간이 끝났습니다! 5분간 휴식하세요.');
+                sendNotification('🍅 집중 시간 완료!', '25분 집중 시간이 끝났습니다! 5분간 휴식하세요.');
                 switchMode(false);
             } else {
-                alert('5분 휴식 시간이 끝났습니다! 다시 집중해볼까요?');
+                sendNotification('☕ 휴식 시간 완료!', '5분 휴식 시간이 끝났습니다! 다시 집중해볼까요?');
                 switchMode(true);
             }
         }
