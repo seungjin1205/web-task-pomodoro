@@ -98,10 +98,10 @@ function handleTimerComplete() {
         saveData();
         updateChart();
 
-        sendNotification('🍅 집중 시간 완료!', `${focusMinutes}분 집중 시간이 끝났습니다! ${breakMinutes}분간 휴식하세요.`);
+        sendNotification('집중 시간 완료!', `${focusMinutes}분 집중 시간이 끝났습니다! ${breakMinutes}분간 휴식하세요.`);
         switchMode(false);
     } else {
-        sendNotification('☕ 휴식 시간 완료!', `${breakMinutes}분 휴식 시간이 끝났습니다! 다시 집중해볼까요?`);
+        sendNotification('휴식 시간 완료!', `${breakMinutes}분 휴식 시간이 끝났습니다! 다시 집중해볼까요?`);
         switchMode(true);
     }
 }
