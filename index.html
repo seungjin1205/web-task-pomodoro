@@ -11,7 +11,7 @@
 <body>
     <div class="container">
         <header>
-            <h1>포모도로 & 할 일 관리</h1>
+            <h1>🍅 포모도로 & 할 일 관리</h1>
             <p>25분 집중하고 5분 휴식하며 오늘 할 일을 완료해보세요!</p>
         </header>
 
@@ -30,6 +30,11 @@
                     <button id="reset-btn">초기화</button>
                 </div>
                 <p class="count-text">오늘 완료한 포모도로: <span id="pomodoro-count">0</span>회</p>
+                <div class="timer-settings">
+                    <label>집중(분) <input type="number" id="focus-minutes-input" min="1" max="180" value="25"></label>
+                    <label>휴식(분) <input type="number" id="break-minutes-input" min="1" max="60" value="5"></label>
+                    <button id="apply-settings-btn">적용</button>
+                </div>
             </section>
 
             <!-- 할 일(To-Do) 목록 영역 -->
@@ -46,7 +51,7 @@
 
             <!-- 주간 집중 통계 차트 영역 (Chart.js 활용) -->
             <section id="stats-section" class="card">
-                <h2>주간 집중 통계 (완료 횟수)</h2>
+                <h2>📊 주간 집중 통계 (완료 횟수)</h2>
                 <canvas id="weeklyChart" height="180"></canvas>
             </section>
         </main>
